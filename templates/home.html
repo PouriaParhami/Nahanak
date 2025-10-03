@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="p-5 bg-white rounded-3 border shadow-sm">
+  <div class="row align-items-center">
+    <div class="col-md-8">
+      <h1 class="mb-3">Welcome to Nahanak</h1>
+      <p class="lead">Securely store and manage your accounts (Telegram, Email, Servers, DBs, Websites…) with descriptions and access logs.</p>
+      <div class="d-flex gap-2">
+        {% if not user.is_authenticated %}
+          <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Get Started</a>
+        {% else %}
+          <a href="{% url 'account_list' %}" class="btn btn-success btn-lg">Go to Dashboard</a>
+        {% endif %}
+        <a href="{% url 'about' %}" class="btn btn-outline-secondary btn-lg">Learn More</a>
+      </div>
+    </div>
+    <div class="col-md-4 d-none d-md-block">
+      <img alt="" class="img-fluid" src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f510.svg">
+    </div>
+  </div>
+</div>
+{% endblock %}

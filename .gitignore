@@ -1,0 +1,77 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+*.pyo
+*.pyd
+*.env
+.env*
+
+# Django
+*.log
+*.pot
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+media/
+staticfiles/
+
+# VS Code
+.vscode/
+
+# Docker
+*.db
+*.pid
+*.seed
+*.bak
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+
+# Other
+*.orig
+*.rej
+
+# Ignore generated keys
+*.key
+
+# Ignore migrations cache
+accounts/migrations/__pycache__/
+accounts/__pycache__/
+nahanak/__pycache__/
+nahanak/settings/__pycache__/
+
+# Ignore database
+/db.sqlite3
+
+# Ignore secrets
+*.secret
+
+# Ignore coverage reports
+htmlcov/
+.coverage
+coverage.xml
+
+# Ignore test output
+*.test
+
+# Ignore build
+build/
+dist/
+*.egg-info/
+
+# Ignore backup files
+*~
+*.bak
+*.tmp
+
+# Ignore tree.txt
+/tree.txt

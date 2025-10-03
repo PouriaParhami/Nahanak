@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h1 class="display-6 mb-3">{{ title|default:"Account" }}</h1>
+
+{% if form.non_field_errors %}
+  <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+{% endif %}
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <div class="row g-3">
+        <!-- Category -->
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="id_category">Category</label>
+          {{ form.category }}
+          {% if form.category.errors %}
+            <div class="invalid-feedback d-block">{{ form.category.errors|striptags }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Label -->
+        <div class="col-12 col-md-8">
+          <label class="form-label" for="id_label">Title / Label</label>
+          {{ form.label }}
+          <div class="form-text">A short title to recognize this account.</div>
+          {% if form.label.errors %}
+            <div class="invalid-feedback d-block">{{ form.label.errors|striptags }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Username -->
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="id_username">Username</label>
+          {{ form.username }}
+          {% if form.username.errors %}
+            <div class="invalid-feedback d-block">{{ form.username.errors|striptags }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Address -->
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="id_address">Host / URL / Address</label>
+          {{ form.address }}
+          {% if form.address.errors %}
+            <div class="invalid-feedback d-block">{{ form.address.errors|striptags }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Secret -->
+        <div class="col-12">
+          <label class="form-label" for="id_secret">Password / Token / API Key</label>
+          <div class="input-group">
+            {{ form.secret }}
+            <button type="button" class="btn btn-outline-secondary" id="toggleSecret" aria-label="Show/Hide secret">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+          <div class="form-text">
+            Will be stored encrypted (Fernet).
+            {% if title and "Edit" in title %}Leave blank to keep current secret.{% endif %}
+          </div>
+          {% if form.secret.errors %}
+            <div class="invalid-feedback d-block">{{ form.secret.errors|striptags }}</div>
+          {% endif %}
+
+          <!-- Strength meter (simple heuristic) -->
+          <div class="mt-2">
+            <div class="progress" style="height:6px;">
+              <div id="strengthBar" class="progress-bar" role="progressbar" style="width:0%"></div>
+            </div>
+            <small id="strengthText" class="text-muted">Strength: –</small>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="col-12">
+          <label class="form-label" for="id_description">Description</label>
+          {{ form.description }}
+          {% if form.description.errors %}
+            <div class="invalid-feedback d-block">{{ form.description.errors|striptags }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="d-grid d-sm-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-dark px-4">Save</button>
+        <a href="{% url 'account_list' %}" class="btn btn-light">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<script>
+  // Toggle secret visibility
+  (function(){
+    const btn = document.getElementById('toggleSecret');
+    const input = document.getElementById('id_secret');
+    if (!btn || !input) return;
+    btn.addEventListener('click', ()=>{
+      const t = input.getAttribute('type') === 'password' ? 'text' : 'password';
+      input.setAttribute('type', t);
+      btn.innerHTML = t === 'password' ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
+      input.focus();
+    });
+  })();
+
+  // Very simple strength meter (client-side UX only)
+  (function(){
+    const inp = document.getElementById('id_secret');
+    const bar = document.getElementById('strengthBar');
+    const txt = document.getElementById('strengthText');
+    if (!inp || !bar || !txt) return;
+
+    function score(v){
+      let s = 0;
+      if (v.length >= 8) s += 25;
+      if (/[a-z]/.test(v)) s += 20;
+      if (/[A-Z]/.test(v)) s += 20;
+      if (/\d/.test(v))    s += 20;
+      if (/[^A-Za-z0-9]/.test(v)) s += 15;
+      return Math.min(s, 100);
+    }
+    function label(p){
+      if (p >= 80) return 'Strong';
+      if (p >= 50) return 'Medium';
+      if (p > 0)   return 'Weak';
+      return '–';
+    }
+    inp.addEventListener('input', ()=>{
+      const v = inp.value || '';
+      const p = score(v);
+      bar.style.width = p + '%';
+      bar.className = 'progress-bar ' + (p>=80?'bg-success':p>=50?'bg-warning':'bg-danger');
+      txt.textContent = 'Strength: ' + label(p);
+    });
+  })();
+</script>
+{% endblock %}

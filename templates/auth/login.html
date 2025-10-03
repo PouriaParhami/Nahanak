@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Sign in</div>
+      <div class="card-body">
+        <form method="post" class="vstack gap-3">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button class="btn btn-primary w-100">Login</button>
+        </form>
+        <hr>
+        <div class="text-center">
+          <small>Don't have an account?</small><br>
+          <a href="{% url 'register' %}">Create one</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

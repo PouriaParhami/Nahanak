@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-center align-items-center" style="min-height:80vh;">
+  <div class="card shadow-lg p-4" style="max-width:440px; width:100%;">
+    <div class="text-center mb-4">
+      <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center"
+           style="width:60px; height:60px; font-size:28px;">
+        <i class="bi bi-person-plus"></i>
+      </div>
+      <h3 class="mt-2 mb-1">Create Account</h3>
+      <p class="text-muted mb-0">Join Nahanak and manage your accounts securely</p>
+    </div>
+
+    {% if form.errors %}
+      <div class="alert alert-danger">Please fix the errors below.</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <div class="form-floating mb-3">
+        {{ form.username }}
+        <label for="id_username">Username</label>
+        {% if form.username.errors %}
+          <div class="invalid-feedback d-block">{{ form.username.errors|striptags }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-floating mb-3">
+        {{ form.email }}
+        <label for="id_email">Email</label>
+        {% if form.email.errors %}
+          <div class="invalid-feedback d-block">{{ form.email.errors|striptags }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-floating mb-2 position-relative">
+        {{ form.password1 }}
+        <label for="id_password1">Password</label>
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary position-absolute top-50 end-0 translate-middle-y me-2"
+                id="togglePassword1" aria-label="Show/Hide password">
+          <i class="bi bi-eye"></i>
+        </button>
+        {% if form.password1.errors %}
+          <div class="invalid-feedback d-block">{{ form.password1.errors|striptags }}</div>
+        {% endif %}
+      </div>
+
+      {# چک‌لیست قوانین رمز (زنده) #}
+      <ul class="small text-muted mb-3 ps-3" id="pwdRules">
+        <li data-rule="len">At least 8 characters</li>
+        <li data-rule="num">Contains a number</li>
+        <li data-rule="alpha">Contains a letter</li>
+        <li data-rule="notnum">Not entirely numeric</li>
+      </ul>
+
+      <div class="form-floating mb-4 position-relative">
+        {{ form.password2 }}
+        <label for="id_password2">Confirm Password</label>
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary position-absolute top-50 end-0 translate-middle-y me-2"
+                id="togglePassword2" aria-label="Show/Hide password">
+          <i class="bi bi-eye"></i>
+        </button>
+        {% if form.password2.errors %}
+          <div class="invalid-feedback d-block">{{ form.password2.errors|striptags }}</div>
+        {% endif %}
+      </div>
+
+      <button class="btn btn-success w-100 py-2 mb-3" type="submit">Sign Up</button>
+      <p class="text-center small mb-0">Already have an account? <a href="{% url 'login' %}">Login here</a></p>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Toggle password visibility
+  function bindToggle(btnId, inputId){
+    const btn = document.getElementById(btnId);
+    const inp = document.getElementById(inputId);
+    if (!btn || !inp) return;
+    btn.addEventListener('click', ()=> {
+      const type = inp.getAttribute('type') === 'password' ? 'text' : 'password';
+      inp.setAttribute('type', type);
+      btn.innerHTML = type === 'password' ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
+    });
+  }
+  bindToggle('togglePassword1','id_password1');
+  bindToggle('togglePassword2','id_password2');
+
+  // Live password rules
+  const pwd = document.getElementById('id_password1');
+  const rules = document.getElementById('pwdRules');
+  if (pwd && rules){
+    const items = {
+      len:  rules.querySelector('[data-rule="len"]'),
+      num:  rules.querySelector('[data-rule="num"]'),
+      alpha:rules.querySelector('[data-rule="alpha"]'),
+      notnum:rules.querySelector('[data-rule="notnum"]'),
+    };
+    function mark(el, ok){ if(!el) return; el.style.color = ok ? 'var(--bs-success)' : 'var(--bs-secondary)'; }
+    pwd.addEventListener('input', ()=>{
+      const v = pwd.value || '';
+      mark(items.len, v.length >= 8);
+      mark(items.num, /\d/.test(v));
+      mark(items.alpha, /[A-Za-z]/.test(v));
+      mark(items.notnum, !/^\d+$/.test(v) || v.length===0);
+    });
+  }
+</script>
+
+{% endblock %}

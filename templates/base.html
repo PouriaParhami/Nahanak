@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Nahanak</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Bootswatch Lux (Bootstrap 5) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/lux/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <style>
+    .avatar {
+      width: 36px; height: 36px; object-fit: cover; border-radius: 50%;
+    }
+    .avatar-badge {
+      width: 36px; height: 36px; display:flex; align-items:center; justify-content:center;
+      border-radius:50%; background:#6c757d; color:white; font-weight:600;
+    }
+    .avatar {
+    width: 36px; height: 36px; object-fit: cover; border-radius: 50%;
+    }
+    .avatar-badge {
+      width: 36px; height: 36px; display:flex; align-items:center; justify-content:center;
+      border-radius:50%; background:#6c757d; color:white; font-weight:600;
+    }
+    /* NEW: sticky header for long tables */
+    .table thead th { position: sticky; top: 0; z-index: 1; background: var(--bs-light, #f8f9fa); }
+    .table td, .table th { vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-3">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="/">Nahanak</a>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div id="mainNav" class="collapse navbar-collapse">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="{% url 'about' %}">About</a></li>
+      </ul>
+
+      <ul class="navbar-nav ms-auto">
+        {% if user.is_authenticated %}
+          <li class="nav-item me-2"><a class="nav-link" href="{% url 'account_list' %}">My Accounts</a></li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              {% if user.avatar %}
+                <img src="{{ user.avatar.url }}" alt="avatar" class="avatar">
+              {% else %}
+                {% load user_extras %}
+                <div class="avatar-badge">{{ user|initials }}</div>
+              {% endif %}
+              <span class="d-none d-sm-inline">{{ user.get_full_name|default:user.username }}</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="{% url 'profile' %}">Profile</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="dropdown-item">Logout</button>
+              </form>
+            </ul>
+          </li>
+        {% else %}
+          <li class="nav-item"><a class="btn btn-light" href="{% url 'login' %}">Login</a></li>
+          <li class="nav-item ms-2"><a class="btn btn-outline-light" href="{% url 'register' %}">Sign up</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container mb-5">
+  {% if messages %}
+    <div class="position-fixed end-0 top-0 p-3" style="z-index: 1080;">
+      {% for message in messages %}
+        <div class="toast show mb-2" role="alert">
+          <div class="toast-header">
+            <strong class="me-auto">Nahanak</strong>
+            <small>now</small>
+            <button type="button" class="btn-close ms-2 mb-1" data-bs-dismiss="toast"></button>
+          </div>
+          <div class="toast-body">{{ message }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

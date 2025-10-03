@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>{{ obj.label }} <small class="text-muted">({{ obj.get_category_display }})</small></h2>
+<div class="card">
+  <div class="card-body">
+
+    <p><strong>Username:</strong> {{ obj.username }}</p>
+    <p><strong>Address:</strong> {{ obj.address }}</p>
+    {% if obj.description %}
+      <p><strong>Description:</strong> {{ obj.description }}</p>
+    {% endif %}
+
+    {% if revealed %}
+      <div class="mb-3">
+        <label class="form-label">Secret</label>
+        <div class="input-group">
+          <input id="secretInput" type="text" class="form-control" value="{{ obj.secret }}" readonly>
+          <button class="btn btn-outline-secondary" type="button" onclick="copySecret()">Copy</button>
+        </div>
+        <small class="text-muted">نمایش رمز ثبت شد.</small>
+      </div>
+      <a class="btn btn-light" href="{% url 'account_list' %}">Back</a>
+    {% else %}
+      <div class="alert alert-warning">
+        برای نمایش رمز، لطفاً رمز عبور خود را تایید کنید. این اقدام لاگ می‌شود.
+      </div>
+      <form method="post" class="card card-body border-0 p-0">
+        {% csrf_token %}
+        {{ confirm_form.as_p }}
+        <button class="btn btn-danger" type="submit">Reveal Secret</button>
+        <a class="btn btn-light" href="{% url 'account_list' %}">Cancel</a>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+function copySecret() {
+  const inp = document.getElementById('secretInput');
+  inp.select();
+  document.execCommand('copy');
+  alert('Copied!');
+}
+</script>
+{% endblock %}

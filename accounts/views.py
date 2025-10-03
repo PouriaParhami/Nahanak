@@ -1,0 +1,188 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db.models import Q
+
+from .forms import RegisterForm, ProfileForm, StoredAccountForm
+from .models import StoredAccount
+from django.views.decorators.http import require_http_methods
+from django.utils.decorators import method_decorator
+from django_ratelimit.decorators import ratelimit
+from django.contrib.auth.views import LoginView
+from django.contrib.auth import authenticate
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from .models import StoredAccount, AccountCategory
+
+import json
+@login_required
+@ratelimit(key='ip', rate='10/m', block=True)
+@require_http_methods(["GET", "POST"])
+def account_view(request, pk):
+    obj = get_object_or_404(StoredAccount, pk=pk, owner=request.user)
+    from .forms import ConfirmPasswordForm
+    from .models import SecretViewLog
+
+    if request.method == "POST":
+        form = ConfirmPasswordForm(request.POST)
+        if form.is_valid():
+            pwd = form.cleaned_data["password"]
+            if request.user.check_password(pwd):
+                SecretViewLog.objects.create(user=request.user, account=obj, note="user re-auth confirmed")
+                return render(request, "accounts/view.html", {"obj": obj, "revealed": True})
+            else:
+                messages.error(request, "Password is incorrect.")
+    else:
+        form = ConfirmPasswordForm()
+
+    return render(request, "accounts/view.html", {"obj": obj, "revealed": False, "confirm_form": form})
+
+def home(request):
+    return render(request, "home.html")
+
+def about(request):
+    return render(request, "about.html")
+
+def register(request):
+    if request.user.is_authenticated:
+        return redirect("account_list")  # یا هر صفحه داشبورد
+    
+    if request.method == "POST":
+        form = RegisterForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(request, "Welcome! Your account has been created.")
+            return redirect("profile")
+    else:
+        form = RegisterForm()
+    return render(request, "auth/register.html", {"form": form})
+
+@login_required
+@require_POST
+@ratelimit(key='ip', rate='10/m', block=True)  # محدودسازی
+def account_secret_api(request, pk):
+    obj = get_object_or_404(StoredAccount, pk=pk, owner=request.user)
+    try:
+        payload = json.loads(request.body.decode() or "{}")
+    except Exception:
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    password = (payload.get("password") or "").strip()
+    if not password:
+        return JsonResponse({"ok": False, "error": "Password required"}, status=400)
+
+    if not request.user.check_password(password):
+        return JsonResponse({"ok": False, "error": "Password is incorrect"}, status=403)
+
+    # ثبت لاگ
+    from .models import SecretViewLog
+    SecretViewLog.objects.create(user=request.user, account=obj, note="modal reveal")
+
+    # برگرداندن رمز رمزگشایی‌شده (EncryptedTextField خودش متن را برمی‌گرداند)
+    return JsonResponse({"ok": True, "secret": obj.secret})
+
+@login_required
+def account_create(request):
+    if request.method == "POST":
+        form = StoredAccountForm(request.POST)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            obj.owner = request.user            # مهم
+            obj.save()
+            messages.success(request, "Account saved.")
+            return redirect("account_list")
+    else:
+        form = StoredAccountForm()
+    return render(request, "accounts/form.html", {"form": form, "title": "Add Account"})
+
+
+@login_required
+def profile(request):
+    if request.method == "POST":
+        form = ProfileForm(request.POST, request.FILES, instance=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Profile updated.")
+            return redirect("profile")
+    else:
+        form = ProfileForm(instance=request.user)
+    return render(request, "profile.html", {"form": form})
+
+@login_required
+def account_list(request):
+    q = (request.GET.get("q") or "").strip()
+    cat = (request.GET.get("category") or "").strip()   # code, e.g. "website", "whatsapp", ...
+
+    qs = StoredAccount.objects.filter(owner=request.user)
+    if q:
+        qs = qs.filter(
+            Q(label__icontains=q) |
+            Q(username__icontains=q) |
+            Q(address__icontains=q) |
+            Q(description__icontains=q)
+        )
+    if cat:
+        qs = qs.filter(category=cat)
+
+    # دسته‌ها از دیتابیس همین کاربر (کد + برچسب)
+    codes = StoredAccount.objects.filter(owner=request.user)\
+                                 .values_list("category", flat=True).distinct()
+    choice_map = dict(AccountCategory.choices)
+    categories = [(code, choice_map.get(code, code)) for code in codes if code]
+
+    return render(request, "accounts/list.html", {
+        "accounts": qs.order_by("-updated_at"),
+        "q": q,
+        "category": cat,          # برای انتخاب‌شدن در select
+        "categories": categories, # [(code,label), ...]
+    })
+
+
+@login_required
+def account_edit(request, pk):
+    obj = get_object_or_404(StoredAccount, pk=pk, owner=request.user)
+    if request.method == "POST":
+        old_secret = obj.secret  # نگه‌داشتن مقدار قبلی
+        form = StoredAccountForm(request.POST, instance=obj)
+        if form.is_valid():
+            updated = form.save(commit=False)
+            # اگر کاربر چیزی برای secret وارد نکرد، مقدار قبلی را حفظ کن
+            if not form.cleaned_data.get("secret"):
+                updated.secret = old_secret
+            updated.save()
+            messages.success(request, "Account updated.")
+            return redirect("account_list")
+    else:
+        form = StoredAccountForm(instance=obj)
+    return render(request, "accounts/form.html", {"form": form, "title": "Edit Account"})
+
+
+@login_required
+def account_delete(request, pk):
+    obj = get_object_or_404(StoredAccount, pk=pk, owner=request.user)
+    if request.method == "POST":
+        obj.delete()
+        messages.success(request, "Account deleted.")
+        return redirect("account_list")
+    return render(request, "accounts/confirm_delete.html", {"obj": obj})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def account_view(request, pk):
+    obj = get_object_or_404(StoredAccount, pk=pk, owner=request.user)
+    if request.method == "POST":
+        # کاربر تایید کرده که می‌خواهد رمز را ببیند
+        from .models import SecretViewLog
+        SecretViewLog.objects.create(user=request.user, account=obj, note="user confirmed reveal")
+        # رمز را نمایش می‌دهیم (در قالب)
+        return render(request, "accounts/view.html", {"obj": obj, "revealed": True})
+    # GET: ابتدا صفحه تایید
+    return render(request, "accounts/view.html", {"obj": obj, "revealed": False})
+
+@method_decorator(ratelimit(key='ip', rate='5/m', method='POST', block=True), name='dispatch')
+class SafeLoginView(LoginView):
+    template_name = "auth/login.html"

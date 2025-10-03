@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% load static i18n %}
+
+{% block title %}About Nahanak{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+  <!-- Hero / Intro -->
+  <section class="row align-items-center g-4 mb-5">
+    <div class="col-lg-7">
+      <h1 class="display-5 fw-bold mb-3">Nahanak — Intelligent Account Information Keeper</h1>
+      <p class="lead text-secondary">Nahanak is an open-source Django-based web application designed for securely storing, managing, and searching account information, cards, and access credentials — with a focus on <span class="fw-semibold">simplicity, speed, and security</span> in educational and organizational environments.</p>
+      
+    </div>
+    <div class="col-lg-5">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h2 class="h5 mb-3">Why Nahanak?</h2>
+          <ul class="list-unstyled m-0 small">
+            <li class="mb-2">• Structured management of accounts, API keys, cards, and credentials</li>
+            <li class="mb-2">• Fast filter/search with DataTable and export (CSV/Excel/PDF)</li>
+            <li class="mb-2">• Clean UI/UX (Bootstrap 5)  themes</li>
+            
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature Grid -->
+  <section class="mb-5">
+    <h2 class="h4 fw-bold mb-3">Key Features</h2>
+    <div class="row g-3">
+      <div class="col-md-6 col-xl-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <h3 class="h6 fw-semibold mb-2">Structured Management</h3>
+            <p class="small text-secondary mb-0">Define categories, tags, and account types (bank, social media, cloud, API, etc.).</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-xl-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <h3 class="h6 fw-semibold mb-2">Security & Privacy</h3>
+            <p class="small text-secondary mb-0">Supports role-based access and hides sensitive fields in lists and exports.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-xl-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <h3 class="h6 fw-semibold mb-2">Search & Export</h3>
+            <p class="small text-secondary mb-0">Live search, sorting, and export to CSV/Excel/PDF for quick reporting.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-xl-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <h3 class="h6 fw-semibold mb-2">Modular & Extensible</h3>
+            <p class="small text-secondary mb-0">Easily add new apps (accounts, rooms, assistants, llm_providers, …) without breaking the core.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Architecture Snapshot -->
+  <section class="mb-5">
+    <h2 class="h4 fw-bold mb-3">Architecture Overview</h2>
+    <div class="card">
+      <div class="card-body">
+        <div class="row g-3 align-items-center">
+          <div class="col-lg-8">
+            <ul class="small text-secondary mb-0">
+              <li class="mb-2">Django + PostgreSQL + Bootstrap 5</li>
+              <li class="mb-2">WebSocket for live group/private chats</li>
+              <li class="mb-2">Optional connection to LiteLLM/OpenWebUI for AI assistants</li>
+              <li class="mb-2">Docker Compose for local development and simple deployment</li>
+              <li>DataTables + Buttons for interactive tables and reporting</li>
+            </ul>
+          </div>
+          <div class="col-lg-4">
+            <div class="bg-body-tertiary rounded-3 p-3 small">
+              <strong>Common Routes</strong>
+              <ul class="m-0 ps-3">
+                <li class="mb-1"><code>/accounts/create</code> — Create Account</li>
+                <li class="mb-1"><code>/accounts/</code> — List & Search</li>
+                <li class="mb-1"><code>/auth/register</code> — User Registration</li>
+                <li class=""><code>/rooms/</code> — Groups & Chats</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Roadmap -->
+  <section class="mb-5">
+    <h2 class="h4 fw-bold mb-3">Roadmap</h2>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <span class="badge bg-success mb-2">In Progress</span>
+            <h3 class="h6">Form UX Improvements</h3>
+            <p class="small text-secondary mb-0">Client-side validation, clear error messages, and input patterns for cards/IBAN/API Keys.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <span class="badge bg-primary mb-2">Next</span>
+            <h3 class="h6">Advanced Access Levels</h3>
+            <p class="small text-secondary mb-0">Secure record sharing between roles + reporting by project/course/team.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <span class="badge bg-secondary mb-2">Idea</span>
+            <h3 class="h6">Field Encryption</h3>
+            <p class="small text-secondary mb-0">Transparent database encryption for selected fields (e.g., tokens and passwords).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="mb-5">
+    <h2 class="h4 fw-bold mb-3">FAQ</h2>
+    <div class="accordion" id="faqAccordion">
+      <div class="accordion-item">
+        <h2 class="accordion-header" id="q1"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#a1" aria-expanded="true" aria-controls="a1">Does Nahanak store passwords?</button></h2>
+        <div id="a1" class="accordion-collapse collapse show" aria-labelledby="q1" data-bs-parent="#faqAccordion">
+          <div class="accordion-body small">It depends on your needs. By default, sensitive fields can be hidden or visible. For highly sensitive data, database-level encryption is recommended.</div>
+        </div>
+      </div>
+      <div class="accordion-item">
+        <h2 class="accordion-header" id="q2"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a2" aria-expanded="false" aria-controls="a2">Is secure export available?</button></h2>
+        <div id="a2" class="accordion-collapse collapse" aria-labelledby="q2" data-bs-parent="#faqAccordion">
+          <div class="accordion-body small">Yes; CSV/Excel/PDF exports are available with the option to remove or mask sensitive fields.</div>
+        </div>
+      </div>
+      <div class="accordion-item">
+        <h2 class="accordion-header" id="q3"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#a3" aria-expanded="false" aria-controls="a3">How does it connect to AI assistants?</button></h2>
+        <div id="a3" class="accordion-collapse collapse" aria-labelledby="q3" data-bs-parent="#faqAccordion">
+          <div class="accordion-body small">Through the <code>assistants</code> and <code>llm_providers</code> apps, you can register API keys and model settings, then enable them for groups/users.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact / CTA -->
+  <section class="mb-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div>
+          <h2 class="h5 fw-bold mb-1">Have a suggestion or found a bug?</h2>
+          <p class="small text-secondary mb-0">Reach out via the "Contact Us" page or the project repository. Your feedback helps improve Nahanak.</p>
+        </div>
+        <div class="d-flex gap-2">
+          
+          <a href="#" class="btn btn-outline-secondary">Repository (Coming Soon)</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Minor page-specific styles */
+  .text-secondary { color: var(--bs-secondary-color) !important; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Add page-specific JavaScript if needed
+</script>
+{% endblock %}
