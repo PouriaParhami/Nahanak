@@ -72,7 +72,7 @@ def account_list(request):
     selected_tags = parse_csv(tags_csv)
 
     qs = StoredAccount.objects.filter(owner=request.user).prefetch_related("tags")
-
+    
     if q:
         qs = qs.filter(
             Q(label__icontains=q) |

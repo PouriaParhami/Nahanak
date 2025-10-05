@@ -66,21 +66,18 @@
             </td>
 
             <td style="min-width:120px; white-space:normal;">{{ a.get_category_display }}</td>
-
+            {% comment %} --------- Tag --------- {% endcomment %}
             <td style="min-width:160px;">
-              {% with tqs=a.tags.all %}
-                {% if tqs.exists %}
+                {% with tqs=a.tags.all %}
                   <div class="d-flex flex-wrap gap-1">
                     {% for tg in tqs %}
-                      <span class="badge rounded-pill bg-secondary text-white">{{ tg.name }}</span>
+                      <span class="badge tag-badge">{{ tg.name }}</span>
+                    {% empty %}
+                      <small class="text-muted">—</small>
                     {% endfor %}
                   </div>
-                {% else %}
-                  <small class="text-muted">—</small>
-                {% endif %}
-              {% endwith %}
-            </td>
-
+                {% endwith %}
+              </td>
 
             <td><small>{{ a.username }}</small></td>
             <td class="d-none d-md-table-cell"><small>{{ a.address }}</small></td>
@@ -167,40 +164,54 @@
 {% endblock %}
 
 {% block extra_js %}
-{# DataTables css/js (optional) #}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/css/dataTables.bootstrap5.min.css">
-<script src="https://cdn.jsdelivr.net/npm/datatables.net@2.1.8/js/dataTables.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/js/dataTables.bootstrap5.min.js"></script>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.10/css/dataTables.bootstrap5.min.css">
+<script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.10/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.10/js/dataTables.bootstrap5.min.js"></script>
+
 
 <script>
-window.addEventListener("load", function() {
-  // DataTables only for sorting/paging if available
-  if (window.DataTable) {
-    new DataTable(document.querySelector('#accountsTable'), { pageLength: 10, responsive: true });
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.10/css/dataTables.bootstrap5.min.css">
+<script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.10/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.10/js/dataTables.bootstrap5.min.js"></script>
+
+<script>
+$(function () {
+  // فقط اگر قبلاً اینیت نشده، اینیت کن (یا اگر شد، destroy سپس اینیت)
+  const $table = $('#accountsTable');
+
+  if ($.fn.dataTable) {
+    if ($.fn.dataTable.isDataTable($table)) {
+      $table.DataTable().destroy();
+    }
+    $table.DataTable({
+      paging: true,
+      ordering: true,
+      searching: false,    // سرچ داخلی خاموش (چون بالای جدول سرچ داری)
+      lengthChange: false, // dropdown "Show N entries" برداشته می‌شود
+      pageLength: 10,
+      order: [],
+      info: true,
+      responsive: false    // چون از .table-responsive استفاده می‌کنی
+    });
   }
 
-  // category select auto-submit
-  const catSel = document.getElementById('categoryFilter');
-  catSel?.addEventListener('change', () => document.getElementById('filterBar').submit());
+  // تغییر دسته → سابمیت فرم
+  $('#categoryFilter').on('change', function () {
+    $('#filterBar').trigger('submit');
+  });
 
-  // available tags clickable -> append to tags input
-  (function(){
-    const input = document.getElementById('tagsInput');
-    if (!input) return;
-    document.querySelectorAll('.tag-available').forEach(b => {
-      b.addEventListener('click', () => {
-        const name = b.textContent.trim();
-        const cur = (input.value || '').split(',').map(s=>s.trim()).filter(Boolean);
-        if (!cur.includes(name)) cur.push(name);
-        input.value = cur.join(', ');
-      });
-    });
-  })();
-
-  // init reveal modal wiring (reuse previously implemented function if exists)
-  if (typeof wireRevealOnly === 'function') {
-    wireRevealOnly();
+  // اگر تابع wireRevealOnly قبلاً تعریف شده بود
+  if (typeof window.wireRevealOnly === 'function') {
+    window.wireRevealOnly();
   }
 });
 </script>
+
+
 {% endblock %}
