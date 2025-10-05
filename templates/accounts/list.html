@@ -6,7 +6,7 @@
   <a class="btn btn-success" href="{% url 'account_create' %}">Add</a>
 </div>
 
-{# نوار جستجو/فیلتر سروری — مقدار category با «کد» ارسال می‌شود #}
+{# فیلتر/جستجوی سروری #}
 <form id="filterBar" class="row g-2 align-items-center mb-3" method="get">
   <div class="col-sm">
     <input name="q" class="form-control" value="{{ q }}" placeholder="Search...">
@@ -14,13 +14,11 @@
   <div class="col-sm-auto">
     <select name="category" id="categoryFilter" class="form-select">
       <option value="">All categories</option>
-      {# ترجیح: از ویو، لیست (code,label) بده => categories #}
       {% if categories %}
         {% for code, label in categories %}
           <option value="{{ code }}" {% if code == category %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       {% else %}
-      {# سازگاری: اگر فقط cat_labels داشتی، با برچسب پر کن (کمکی) #}
         {% for label in cat_labels %}
           <option value="{{ label }}">{{ label }}</option>
         {% endfor %}
@@ -97,7 +95,7 @@
   </div>
 </div>
 
-<!-- Modal Reveal (مثل قبل) -->
+{# Modal Reveal #}
 <div class="modal fade" id="revealModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
@@ -114,6 +112,7 @@
             <input type="password" name="password" class="form-control" required>
             <div class="form-text">After verification, the secret will appear below.</div>
           </div>
+
           <div id="secretBox" class="d-none">
             <label class="form-label">Secret (read-only)</label>
             <div class="input-group">
@@ -121,7 +120,13 @@
               <button class="btn btn-outline-secondary" type="button" id="copyBtn">Copy</button>
             </div>
             <small class="text-muted">View logged.</small>
+            <div class="mt-2">
+              <small id="autoHideMsg" class="text-muted d-none">
+                Auto-hide in <span id="hideCountdown">45</span>s
+              </small>
+            </div>
           </div>
+
           <div id="revealError" class="text-danger small mt-2 d-none"></div>
         </div>
         <div class="modal-footer">
@@ -138,7 +143,7 @@
 
 {% block extra_js %}
 
-{# DataTables فقط برای سورت/پیجینگ؛ سرچ کلاینتی را حذف می‌کنیم #}
+{# DataTables (اختیاری: فقط سورت/پیجینگ کلاینتی) #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/css/dataTables.bootstrap5.min.css">
 <script src="https://cdn.jsdelivr.net/npm/datatables.net@2.1.8/js/dataTables.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/js/dataTables.bootstrap5.min.js"></script>
@@ -154,7 +159,7 @@ window.addEventListener("load", function() {
     });
   }
 
-  // Submit خودکار فیلتر دسته‌بندی
+  // Submit خودکار فیلتر دسته‌بندی (سروری)
   const catSel = document.getElementById('categoryFilter');
   catSel?.addEventListener('change', () => {
     document.getElementById('filterBar').submit();
@@ -163,6 +168,11 @@ window.addEventListener("load", function() {
   wireRevealOnly();
 });
 
+/* ---------- Reveal (Modal) with auto-hide & clipboard hygiene ---------- */
+let __hideTimer = null;
+let __countdownTimer = null;
+const AUTO_HIDE_MS = 45000; // 45s
+
 function wireRevealOnly() {
   const revealModal = document.getElementById('revealModal');
   const revealForm  = document.getElementById('revealForm');
@@ -170,9 +180,38 @@ function wireRevealOnly() {
   const secretInput = document.getElementById('secretInput');
   const copyBtn     = document.getElementById('copyBtn');
   const errBox      = document.getElementById('revealError');
+  const autoHideMsg = document.getElementById('autoHideMsg');
+  const hideCountdown = document.getElementById('hideCountdown');
 
   if (!revealModal || !revealForm) return;
 
+  function updateCountdown(ms) {
+    if (!hideCountdown) return;
+    hideCountdown.textContent = Math.ceil(ms / 1000);
+  }
+  function clearAutoHide() {
+    if (__hideTimer)      { clearTimeout(__hideTimer); __hideTimer = null; }
+    if (__countdownTimer) { clearInterval(__countdownTimer); __countdownTimer = null; }
+    if (hideCountdown) hideCountdown.textContent = '45';
+  }
+  function hideSecret() {
+    if (secretInput) secretInput.value = '• hidden •';
+    if (autoHideMsg) autoHideMsg.classList.add('d-none');
+    clearAutoHide();
+  }
+  function startAutoHide() {
+    clearAutoHide();
+    if (autoHideMsg) autoHideMsg.classList.remove('d-none');
+    const t0 = Date.now();
+    updateCountdown(AUTO_HIDE_MS);
+    __countdownTimer = setInterval(() => {
+      const remain = AUTO_HIDE_MS - (Date.now() - t0);
+      updateCountdown(Math.max(0, remain));
+    }, 1000);
+    __hideTimer = setTimeout(hideSecret, AUTO_HIDE_MS);
+  }
+
+  // هنگام باز شدن مودال: ریست ورودی‌ها/خطاها/تایمرها
   revealModal.addEventListener('show.bs.modal', function (event) {
     const btn   = event.relatedTarget;
     const id    = btn.getAttribute('data-account-id');
@@ -180,25 +219,60 @@ function wireRevealOnly() {
     revealForm.querySelector('input[name=account_id]').value = id;
     revealModal.querySelector('#modalLabel').textContent = label;
 
+    clearAutoHide();
+    if (autoHideMsg) autoHideMsg.classList.add('d-none');
+
     secretBox.classList.add('d-none');
     errBox.classList.add('d-none');
     errBox.textContent = '';
     const pwd = revealForm.querySelector('input[name=password]');
     pwd.value = '';
-    setTimeout(() => { pwd.focus(); }, 200);
+    setTimeout(() => { pwd.focus(); }, 150);
   });
 
+  // هنگام بسته‌شدن مودال: پاکسازی کلیپ‌بورد/تایمرها/ورودی‌ها
+  revealModal.addEventListener('hidden.bs.modal', function () {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText('');
+      }
+    } catch(e){}
+    clearAutoHide();
+    if (autoHideMsg) autoHideMsg.classList.add('d-none');
+    if (hideCountdown) hideCountdown.textContent = '45';
+    const pwd = revealForm.querySelector('input[name=password]');
+    if (pwd) pwd.value = '';
+    if (secretInput) secretInput.value = '';
+    secretBox.classList.add('d-none');
+    errBox.classList.add('d-none');
+    errBox.textContent = '';
+  });
+
+  // Copy → Toast + پاکسازی کلیپ‌بورد بعد از 10s
   copyBtn?.addEventListener('click', async function() {
     try { await navigator.clipboard.writeText(secretInput.value); }
     catch { secretInput.select(); document.execCommand('copy'); }
+
+    copyBtn.disabled = true;
+    setTimeout(()=> copyBtn.disabled = false, 1500);
+
     const t = document.createElement('div');
     t.className = 'toast align-items-center text-bg-dark border-0 show position-fixed bottom-0 end-0 m-3';
     t.role = 'alert';
     t.innerHTML = '<div class="d-flex"><div class="toast-body">Copied</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>';
     document.body.appendChild(t);
     setTimeout(()=> t.remove(), 1500);
+
+    try {
+      setTimeout(() => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText('');
+        }
+      }, 10000);
+    } catch(e){}
   });
 
+  // Submit → درخواست Reveal
   revealForm.addEventListener('submit', async function(e){
     e.preventDefault();
 
@@ -224,6 +298,7 @@ function wireRevealOnly() {
         body: JSON.stringify({ password })
       });
       const data = await res.json().catch(() => ({}));
+
       if (!res.ok || !data.ok) {
         let msg = data.error || (res.status === 403 ? 'Password is incorrect or CSRF failed.'
                    : res.status === 429 ? 'Too many attempts. Please try again later.'
@@ -237,6 +312,7 @@ function wireRevealOnly() {
         errBox.classList.add('d-none');
         secretInput.focus();
         secretInput.select();
+        startAutoHide(); // شروع شمارش معکوس و تایمر مخفی‌سازی
       }
     } catch {
       errBox.textContent = 'Network error. Check your connection.';
