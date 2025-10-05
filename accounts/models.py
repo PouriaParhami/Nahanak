@@ -3,6 +3,9 @@ from django.db import models
 from django.contrib.auth.models import AbstractUser
 from fernet_fields import EncryptedTextField
 from django.utils.translation import gettext_lazy as _
+from django.conf import settings
+from django.db import models
+
 
 def user_avatar_path(instance, filename):
     return f"avatars/user_{instance.id}/{filename}"
@@ -54,6 +57,8 @@ class StoredAccount(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # در class StoredAccount:
+    tags = models.ManyToManyField('Tag', blank=True, related_name='accounts')
 
     class Meta:
         ordering = ["-updated_at"]
@@ -73,3 +78,17 @@ class SecretViewLog(models.Model):
 
     class Meta:
         ordering = ["-viewed_at"]
+
+
+# --- NEW: Tag model ---
+
+class Tag(models.Model):
+    name  = models.CharField(max_length=50)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tags")
+
+    class Meta:
+        unique_together = ("owner", "name")
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name

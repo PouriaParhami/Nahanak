@@ -62,10 +62,17 @@ def profile(request):
 # ----------------- Accounts: List (server-side q/category) -----------------
 @login_required
 def account_list(request):
-    q = (request.GET.get("q") or "").strip()
+    q   = (request.GET.get("q") or "").strip()
     cat = (request.GET.get("category") or "").strip()
+    tags_csv = (request.GET.get("tags") or "").strip()
 
-    qs = StoredAccount.objects.filter(owner=request.user)
+    def parse_csv(v):
+        return sorted({p.strip() for p in v.split(",") if p.strip()}) if v else []
+
+    selected_tags = parse_csv(tags_csv)
+
+    qs = StoredAccount.objects.filter(owner=request.user).prefetch_related("tags")
+
     if q:
         qs = qs.filter(
             Q(label__icontains=q) |
@@ -75,32 +82,42 @@ def account_list(request):
         )
     if cat:
         qs = qs.filter(category=cat)
+    if selected_tags:
+        qs = qs.filter(tags__name__in=selected_tags, tags__owner=request.user).distinct()
 
-    # categories from user's data
+    # دسته‌ها از دیتای همین کاربر
     codes = StoredAccount.objects.filter(owner=request.user).values_list("category", flat=True).distinct()
     choice_map = dict(AccountCategory.choices)
     categories = [(code, choice_map.get(code, code)) for code in codes if code]
+
+    # لیست تگ‌های موجود کاربر
+    from .models import Tag
+    all_tags = list(Tag.objects.filter(owner=request.user).values_list("name", flat=True))
 
     return render(request, "accounts/list.html", {
         "accounts": qs.order_by("-updated_at"),
         "q": q,
         "category": cat,
         "categories": categories,
+        "tags": all_tags,                # برای پرکردن UI فیلتر
+        "selected_tags": ",".join(selected_tags),
     })
+
 
 # ----------------- Accounts: Create/Edit/Delete -----------------
 @login_required
 def account_create(request):
     if request.method == "POST":
-        form = StoredAccountForm(request.POST)
+        form = StoredAccountForm(request.POST, owner=request.user)   # ← owner پاس بده
         if form.is_valid():
-            obj = form.save(commit=False)
-            obj.owner = request.user
-            obj.save()
+            obj = form.save(commit=False)       # ← بدون save
+            obj.owner = request.user            # ← اول owner را ست کن
+            obj.save()                          # ← حالا ذخیره کن
+            form.save(commit=True)              # ← این بار برای ست‌کردن تگ‌ها
             messages.success(request, "Account saved.")
             return redirect("account_list")
     else:
-        form = StoredAccountForm()
+        form = StoredAccountForm(owner=request.user)                 # ← برای initial تگ‌ها
     return render(request, "accounts/form.html", {"form": form, "title": "Add Account"})
 
 @login_required
@@ -108,18 +125,19 @@ def account_edit(request, pk):
     obj = get_object_or_404(StoredAccount, pk=pk, owner=request.user)
     if request.method == "POST":
         old_secret = obj.secret
-        form = StoredAccountForm(request.POST, instance=obj)
+        form = StoredAccountForm(request.POST, instance=obj, owner=request.user)
         if form.is_valid():
             updated = form.save(commit=False)
-            # اگر کاربر فیلد secret را خالی گذاشت، مقدار قبلی حفظ شود
             if not form.cleaned_data.get("secret"):
                 updated.secret = old_secret
             updated.save()
+            form.save(commit=True)  # ← تگ‌ها را اینجا sync کن
             messages.success(request, "Account updated.")
             return redirect("account_list")
     else:
-        form = StoredAccountForm(instance=obj)
+        form = StoredAccountForm(instance=obj, owner=request.user)
     return render(request, "accounts/form.html", {"form": form, "title": "Edit Account"})
+
 
 @login_required
 def account_delete(request, pk):

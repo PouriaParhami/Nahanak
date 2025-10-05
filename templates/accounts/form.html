@@ -86,6 +86,16 @@
         </div>
       </div>
 
+      <!-- NEW: Tags (CSV) -->
+      <div class="col-12">
+        <label class="form-label" for="id_tags_csv">Tags</label>
+        {{ form.tags_csv }}
+        <div class="form-text">Comma-separated. Example: <code>work, personal, urgent</code></div>
+        {% if form.tags_csv.errors %}
+          <div class="invalid-feedback d-block">{{ form.tags_csv.errors|striptags }}</div>
+        {% endif %}
+      </div>
+
       <div class="d-grid d-sm-flex gap-2 mt-4">
         <button type="submit" class="btn btn-dark px-4">Save</button>
         <a href="{% url 'account_list' %}" class="btn btn-light">Cancel</a>

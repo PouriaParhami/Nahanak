@@ -26,8 +26,18 @@ class SecretViewLogAdmin(admin.ModelAdmin):
 # جلوگیری از نمایش فیلد secret در فرم ادمین StoredAccount
 @admin.register(StoredAccount)
 class StoredAccountAdmin(admin.ModelAdmin):
-    list_display = ("label", "owner", "category", "username", "updated_at")
-    list_filter = ("category", "updated_at")
+    list_display = ("label", "owner", "category", "updated_at")
     search_fields = ("label", "username", "address", "description")
-    readonly_fields = ()  # secret را نمایش نمی‌دهیم
-    exclude = ("secret",)  # مهم: فیلد رمز را از فرم ادمین حذف کن
+    list_filter = ("owner", "category", "tags")
+    filter_horizontal = ("tags",)
+    # exclude = ("secret",)  # مهم: فیلد رمز را از فرم ادمین حذف کن
+
+from .models import StoredAccount, Tag
+
+@admin.register(Tag)
+class TagAdmin(admin.ModelAdmin):
+    list_display = ("name", "owner")
+    search_fields = ("name",)
+    list_filter = ("owner",)
+
+
