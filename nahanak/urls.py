@@ -6,6 +6,7 @@ from django.conf.urls.static import static
 from accounts import views as acc_views
 from django.contrib.auth import views as auth_views
 from accounts.views import SafeLoginView
+from accounts.views_auth import RateLimitedLoginView
 
 urlpatterns = [
     path("admin/", admin.site.urls),

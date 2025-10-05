@@ -40,6 +40,11 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+MIDDLEWARE += [
+    'core.security_middleware.SecurityHeadersMiddleware',
+]
+
+
 ROOT_URLCONF = "nahanak.urls"
 
 TEMPLATES = [
@@ -57,6 +62,14 @@ TEMPLATES = [
         },
     },
 ]
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "nahanak-local",
+    }
+}
+
 
 WSGI_APPLICATION = "nahanak.wsgi.application"
 
@@ -99,3 +112,17 @@ AUTH_USER_MODEL = "accounts.User"  # بعد از ساخت مدل کاربر سف
 
 # Fernet key for field encryption
 FERNET_KEYS = [env("FERNET_SECRET_KEY")]
+
+SESSION_COOKIE_AGE = 30 * 60
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+
+if not DEBUG:
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    # SECURE_SSL_REDIRECT = True  # اگر SSL پشت پروکسی/سرور فعال است
