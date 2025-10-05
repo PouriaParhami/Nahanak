@@ -38,6 +38,20 @@ class AccountCategory(models.TextChoices):
     OTHER = "other", "Other"
 
 
+# --- NEW: Tag model ---
+class Tag(models.Model):
+    name  = models.CharField(max_length=50)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tags")
+
+    class Meta:
+        unique_together = ("owner", "name")
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+
 class StoredAccount(models.Model):
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="stored_accounts")
 
@@ -58,7 +72,7 @@ class StoredAccount(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     # در class StoredAccount:
-    tags = models.ManyToManyField('Tag', blank=True, related_name='accounts')
+    tags = models.ManyToManyField(Tag, blank=True, related_name="stored_accounts")
 
     class Meta:
         ordering = ["-updated_at"]
@@ -80,15 +94,3 @@ class SecretViewLog(models.Model):
         ordering = ["-viewed_at"]
 
 
-# --- NEW: Tag model ---
-
-class Tag(models.Model):
-    name  = models.CharField(max_length=50)
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tags")
-
-    class Meta:
-        unique_together = ("owner", "name")
-        ordering = ["name"]
-
-    def __str__(self):
-        return self.name

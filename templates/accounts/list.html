@@ -68,10 +68,10 @@
             <td style="min-width:120px; white-space:normal;">{{ a.get_category_display }}</td>
 
             <td style="min-width:160px;">
-              {% with tlist=a.tags.all %}
-                {% if tlist %}
+              {% with tqs=a.tags.all %}
+                {% if tqs.exists %}
                   <div class="d-flex flex-wrap gap-1">
-                    {% for tg in tlist %}
+                    {% for tg in tqs %}
                       <span class="badge rounded-pill bg-secondary text-white">{{ tg.name }}</span>
                     {% endfor %}
                   </div>
@@ -80,6 +80,7 @@
                 {% endif %}
               {% endwith %}
             </td>
+
 
             <td><small>{{ a.username }}</small></td>
             <td class="d-none d-md-table-cell"><small>{{ a.address }}</small></td>
