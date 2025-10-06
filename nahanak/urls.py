@@ -27,5 +27,9 @@ urlpatterns = [
     path("accounts/<int:pk>/view/", acc_views.account_view, name="account_view"),
     path("accounts/<int:pk>/secret/", acc_views.account_secret_api, name="account_secret_api"),
 
+    # --- Exports (server-side) ---
+    path("accounts/export/csv/",   acc_views.account_export_csv,   name="account_export_csv"),
+    path("accounts/export/excel/", acc_views.account_export_excel, name="account_export_excel"),
+    path("accounts/export/pdf/",   acc_views.account_export_pdf,   name="account_export_pdf"),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

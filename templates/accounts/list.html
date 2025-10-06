@@ -3,10 +3,33 @@
 
 <div class="d-flex align-items-center justify-content-between mb-3 gap-2 flex-wrap">
   <h2 class="mb-0">My Accounts</h2>
-  <a class="btn btn-success" href="{% url 'account_create' %}">Add</a>
+  <div class="d-flex gap-2">
+    <!-- فقط دکمه‌های امن که پسورد می‌خوان -->
+    <button class="btn btn-outline-danger"
+            data-bs-toggle="modal"
+            data-bs-target="#exportSecretsModal"
+            data-action-url="{% url 'account_export_csv' %}">
+      Export CSV
+    </button>
+    <button class="btn btn-outline-danger"
+            data-bs-toggle="modal"
+            data-bs-target="#exportSecretsModal"
+            data-action-url="{% url 'account_export_excel' %}">
+      Export Excel
+    </button>
+    <button class="btn btn-outline-danger"
+            data-bs-toggle="modal"
+            data-bs-target="#exportSecretsModal"
+            data-action-url="{% url 'account_export_pdf' %}">
+      Export PDF
+    </button>
+
+    <a class="btn btn-success" href="{% url 'account_create' %}">Add</a>
+  </div>
 </div>
 
-{# ===== Filter bar: Search | Category | Tags | Actions ===== #}
+
+{# ===== Filter bar ===== #}
 <form id="filterBar" class="row g-2 align-items-center mb-3" method="get">
   <div class="col-lg">
     <input name="q" class="form-control" value="{{ q }}" placeholder="Search...">
@@ -24,14 +47,6 @@
   <div class="col-lg-4">
     <input name="tags" id="tagsInput" class="form-control"
            value="{{ selected_tags|default:'' }}" placeholder="Filter tags: e.g. work, urgent">
-    {% comment %} <div class="form-text small mt-1">
-      Available:
-      {% for t in tags %}
-        <span class="badge bg-light text-dark me-1 tag-available" style="cursor:pointer">{{ t }}</span>
-      {% empty %}
-        <span class="text-muted">No tags yet</span>
-      {% endfor %}
-    </div> {% endcomment %}
   </div>
 
   <div class="col-sm-auto d-flex gap-2">
@@ -40,34 +55,36 @@
   </div>
 </form>
 
-{# ===== Table ===== #}
-<div class="card shadow-sm">
-  <div class="table-responsive">
-    <table id="accountsTable" class="table align-middle mb-0">
-      <thead class="table-light">
-        <tr>
-          <th>Label</th>
-          <th>Category</th>
-          <th>Tags</th>
-          <th>Username</th>
-          <th class="d-none d-md-table-cell">Address</th>
-          <th>Updated</th>
-          <th class="text-end">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for a in accounts %}
-          <tr>
-            <td class="fw-semibold" style="min-width:160px; white-space:normal; word-break:break-word;">
-              {{ a.label }}
-              {% if a.description %}
-                <div class="text-muted small mt-1">Note: {{ a.description }}</div>
-              {% endif %}
-            </td>
 
-            <td style="min-width:120px; white-space:normal;">{{ a.get_category_display }}</td>
-            {% comment %} --------- Tag --------- {% endcomment %}
-            <td style="min-width:160px;">
+{# ===== Table / Empty-state ===== #}
+{% if accounts %}
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table id="accountsTable" class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Label</th>
+            <th>Category</th>
+            <th>Tags</th>
+            <th>Username</th>
+            <th class="d-none d-md-table-cell">Address</th>
+            <th>Updated</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in accounts %}
+            <tr>
+              <td class="fw-semibold" style="min-width:160px; white-space:normal; word-break:break-word;">
+                {{ a.label }}
+                {% if a.description %}
+                  <div class="text-muted small mt-1">Note: {{ a.description }}</div>
+                {% endif %}
+              </td>
+
+              <td style="min-width:120px; white-space:normal;">{{ a.get_category_display }}</td>
+
+              <td style="min-width:160px;">
                 {% with tqs=a.tags.all %}
                   <div class="d-flex flex-wrap gap-1">
                     {% for tg in tqs %}
@@ -79,83 +96,80 @@
                 {% endwith %}
               </td>
 
-            <td><small>{{ a.username }}</small></td>
-            <td class="d-none d-md-table-cell"><small>{{ a.address }}</small></td>
-            <td><small>{{ a.updated_at|date:"Y-m-d H:i" }}</small></td>
-            <td class="text-end">
-              <div class="dropdown">
-                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for {{ a.label }}">Actions</button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                  <li>
-                    <a class="dropdown-item"
-                       href="#"
-                       data-bs-toggle="modal"
-                       data-bs-target="#revealModal"
-                       data-account-id="{{ a.pk }}"
-                       data-account-label="{{ a.label }}">Reveal</a>
-                  </li>
-                  <li><a class="dropdown-item" href="{% url 'account_edit' a.pk %}">Edit</a></li>
-                  <li><a class="dropdown-item text-danger" href="{% url 'account_delete' a.pk %}">Delete</a></li>
-                </ul>
-              </div>
-            </td>
-          </tr>
-        {% empty %}
-          <tr>
-            <td colspan="7">
-              <div class="text-center p-5">
-                <img src="/static/illustrations/vault.svg" class="mb-3" style="max-width:140px" alt="">
-                <h5 class="mb-1">No accounts yet</h5>
-                <p class="text-muted mb-3">Add your first account to get started.</p>
-                <a class="btn btn-success" href="{% url 'account_create' %}">Add Account</a>
-              </div>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
+              <td><small>{{ a.username }}</small></td>
+              <td class="d-none d-md-table-cell"><small>{{ a.address }}</small></td>
+              <td><small>{{ a.updated_at|date:"Y-m-d H:i" }}</small></td>
 
-{# ===== Reveal Modal (unchanged) ===== #}
-<div class="modal fade" id="revealModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+              {# نکته 2 اینجاست: position-static #}
+              <td class="text-end">
+                <div class="dropdown dropstart position-static">
+                  {# برای dropstart، منو باید قبل از دکمه بیاید #}
+                  <ul class="dropdown-menu">
+                    <li>
+                      <a class="dropdown-item" href="#"
+                        data-bs-toggle="modal"
+                        data-bs-target="#revealModal"
+                        data-account-id="{{ a.pk }}"
+                        data-account-label="{{ a.label }}">Reveal</a>
+                    </li>
+                    <li><a class="dropdown-item" href="{% url 'account_edit' a.pk %}">Edit</a></li>
+                    <li><a class="dropdown-item text-danger" href="{% url 'account_delete' a.pk %}">Delete</a></li>
+                  </ul>
+
+                  <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                          type="button"
+                          data-bs-toggle="dropdown"
+                          aria-expanded="false">
+                    Actions
+                  </button>
+                </div>
+              </td>
+
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="card shadow-sm">
+    <div class="text-center p-5">
+      <img src="/static/illustrations/vault.svg" class="mb-3" style="max-width:140px" alt="">
+      <h5 class="mb-1">No accounts yet</h5>
+      <p class="text-muted mb-3">Add your first account to get started.</p>
+      <a class="btn btn-success" href="{% url 'account_create' %}">Add Account</a>
+    </div>
+  </div>
+{% endif %}
+
+
+
+{# ===== Export Modal (password verification) ===== #}
+<div class="modal fade" id="exportSecretsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
     <div class="modal-content">
-      <form id="revealForm">
+      <form id="exportSecretsForm" method="post">
         {% csrf_token %}
         <div class="modal-header">
-          <h5 class="modal-title">Reveal Secret</h5>
+          <h5 class="modal-title">Export Accounts</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <p class="mb-2"><strong id="modalLabel"></strong></p>
+          <p class="small text-muted">
+            To export your accounts (including passwords), please enter your account password.
+          </p>
           <div class="mb-3">
-            <label class="form-label">Confirm your password</label>
+            <label class="form-label">Password</label>
             <input type="password" name="password" class="form-control" required>
-            <div class="form-text">After verification, the secret will appear below.</div>
           </div>
-
-          <div id="secretBox" class="d-none">
-            <label class="form-label">Secret (read-only)</label>
-            <div class="input-group">
-              <input type="text" id="secretInput" class="form-control" readonly>
-              <button class="btn btn-outline-secondary" type="button" id="copyBtn">Copy</button>
-            </div>
-            <small class="text-muted">View logged.</small>
-            <div class="mt-2">
-              <small id="autoHideMsg" class="text-muted d-none">
-                Auto-hide in <span id="hideCountdown">45</span>s
-              </small>
-            </div>
-          </div>
-
-          <div id="revealError" class="text-danger small mt-2 d-none"></div>
+          <input type="hidden" name="include_secrets" value="1">
+          <input type="hidden" name="q" value="{{ q }}">
+          <input type="hidden" name="category" value="{{ category }}">
+          <input type="hidden" name="tags" value="{{ selected_tags }}">
         </div>
         <div class="modal-footer">
-          <button type="submit" class="btn btn-danger">Reveal</button>
-          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+          <button type="submit" class="btn btn-danger w-100">Export Now</button>
         </div>
-        <input type="hidden" name="account_id" value="">
       </form>
     </div>
   </div>
@@ -163,55 +177,46 @@
 
 {% endblock %}
 
+
 {% block extra_js %}
-
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.10/css/dataTables.bootstrap5.min.css">
-<script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.10/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.10/js/dataTables.bootstrap5.min.js"></script>
-
-
-<script>
-
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.10/css/dataTables.bootstrap5.min.css">
 <script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.10/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.10/js/dataTables.bootstrap5.min.js"></script>
 
 <script>
 $(function () {
-  // فقط اگر قبلاً اینیت نشده، اینیت کن (یا اگر شد، destroy سپس اینیت)
   const $table = $('#accountsTable');
-
-  if ($.fn.dataTable) {
-    if ($.fn.dataTable.isDataTable($table)) {
-      $table.DataTable().destroy();
-    }
+  // فقط وقتی جدول وجود دارد (لیست خالی نباشد) DataTables را اجرا کن
+  if ($table.length && $.fn.dataTable) {
+    if ($.fn.dataTable.isDataTable($table)) $table.DataTable().destroy();
     $table.DataTable({
       paging: true,
+      pageLength: 10,     // ← هر صفحه ۱۰
+      lengthChange: false,
       ordering: true,
-      searching: false,    // سرچ داخلی خاموش (چون بالای جدول سرچ داری)
-      lengthChange: false, // dropdown "Show N entries" برداشته می‌شود
-      pageLength: 10,
+      searching: false,
       order: [],
       info: true,
-      responsive: false    // چون از .table-responsive استفاده می‌کنی
+      responsive: false   // چون از .table-responsive استفاده می‌کنیم
     });
   }
 
-  // تغییر دسته → سابمیت فرم
-  $('#categoryFilter').on('change', function () {
-    $('#filterBar').trigger('submit');
-  });
+  // فیلتر دسته‌بندی
+  $('#categoryFilter').on('change', () => $('#filterBar').trigger('submit'));
 
-  // اگر تابع wireRevealOnly قبلاً تعریف شده بود
-  if (typeof window.wireRevealOnly === 'function') {
-    window.wireRevealOnly();
+  // ست‌کردن action فرم modal خروجی با پسورد (کدی که قبلاً گذاشتیم را نگه دار)
+  const exportSecretsModal = document.getElementById('exportSecretsModal');
+  if (exportSecretsModal) {
+    exportSecretsModal.addEventListener('show.bs.modal', (event) => {
+      const url = event.relatedTarget?.getAttribute('data-action-url');
+      const form = document.getElementById('exportSecretsForm');
+      if (form && url) form.action = url + '?_=' + Date.now();
+    });
   }
+
+  if (typeof window.wireRevealOnly === 'function') window.wireRevealOnly();
 });
 </script>
-
-
 {% endblock %}
+
