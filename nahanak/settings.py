@@ -27,7 +27,7 @@ INSTALLED_APPS = [
     "fernet_fields",
     # "ratelimit",
     # local apps
-    "accounts",   # بعدا می‌سازیم؛ فعلا بزار بمونه یا بعد از create app اضافه کن
+    "accounts.apps.AccountsConfig",   # بعدا می‌سازیم؛ فعلا بزار بمونه یا بعد از create app اضافه کن
 ]
 
 MIDDLEWARE = [
