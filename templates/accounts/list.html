@@ -59,6 +59,7 @@
 {# ===== Table / Empty-state ===== #}
 {% if accounts %}
   <div class="card shadow-sm">
+    <div class="card-body p-0">  
     <div class="table-responsive">
       <table id="accountsTable" class="table align-middle mb-0">
         <thead class="table-light">
@@ -129,6 +130,7 @@
           {% endfor %}
         </tbody>
       </table>
+    </div>
     </div>
   </div>
 {% else %}
@@ -217,6 +219,40 @@ $(function () {
 
   if (typeof window.wireRevealOnly === 'function') window.wireRevealOnly();
 });
+
+$(function () {
+  // ... بقیه‌ی کدهای init جدول و مودال که داری
+
+  // بستن مودال و دیزِیبل کردن دکمه هنگام ارسال فرمِ Export + Secrets
+  const exportForm  = document.getElementById('exportSecretsForm');
+  const exportModalEl = document.getElementById('exportSecretsModal');
+
+  if (exportForm && exportModalEl) {
+    exportForm.addEventListener('submit', function () {
+      const submitBtn = exportForm.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.dataset.originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = 'Preparing…';
+        submitBtn.disabled = true;
+      }
+      // بستن مودال بلافاصله بعد از submit
+      const modal = bootstrap.Modal.getInstance(exportModalEl) || new bootstrap.Modal(exportModalEl);
+      // یه تاخیر خیلی کم برای روان‌تر شدن
+      setTimeout(() => modal.hide(), 80);
+    });
+
+    // وقتی مودال بسته شد، فرم رو ریست کن
+    exportModalEl.addEventListener('hidden.bs.modal', function () {
+      exportForm.reset();
+      const submitBtn = exportForm.querySelector('button[type="submit"]');
+      if (submitBtn && submitBtn.dataset.originalText) {
+        submitBtn.innerHTML = submitBtn.dataset.originalText;
+        submitBtn.disabled = false;
+      }
+    });
+  }
+});
+
 </script>
 {% endblock %}
 

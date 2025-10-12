@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib import messages
 from django.db.models import Q
 from django.views.decorators.http import require_http_methods, require_POST
@@ -14,7 +14,12 @@ import json, csv
 from io import BytesIO
 
 from .forms import RegisterForm, ProfileForm, StoredAccountForm
-from .models import StoredAccount, AccountCategory, SecretViewLog
+from .models import (
+    StoredAccount,
+    AccountCategory,
+    SecretViewLog,
+    SecretViewAction
+)
 
 # ========== PDF / Excel ========== #
 import openpyxl
@@ -28,7 +33,8 @@ from reportlab.lib.styles import getSampleStyleSheet
 # ---------- Rate limiting ---------- #
 from django_ratelimit.decorators import ratelimit
 from core.ratelimit import rate_limit
-
+from django.conf import settings
+from django.contrib.auth import get_user_model
 
 # ========================= Static pages ========================= #
 def home(request):
@@ -36,7 +42,6 @@ def home(request):
 
 def about(request):
     return render(request, "about.html")
-
 
 # ========================= Auth: Register ========================= #
 @rate_limit(scope="register", limit=5, window=60, block=300)
@@ -54,12 +59,10 @@ def register(request):
         form = RegisterForm()
     return render(request, "auth/register.html", {"form": form})
 
-
 # ========================= Auth: Login ========================= #
 @method_decorator(ratelimit(key='ip', rate='5/m', method='POST', block=True), name='dispatch')
 class SafeLoginView(LoginView):
     template_name = "auth/login.html"
-
 
 # ========================= Profile ========================= #
 @login_required
@@ -73,7 +76,6 @@ def profile(request):
     else:
         form = ProfileForm(instance=request.user)
     return render(request, "profile.html", {"form": form})
-
 
 # ========================= Helper for filters ========================= #
 def _filtered_accounts_qs(request):
@@ -96,13 +98,8 @@ def _filtered_accounts_qs(request):
         qs = qs.filter(tags__name__in=selected_tags).distinct()
     return qs.order_by("-updated_at")
 
-
 # ========================= Verify Password for Secrets ========================= #
 def _verify_include_secrets(request):
-    """
-    اگر کاربر درخواست POST داده باشد و include_secrets=1 باشد،
-    وجود و درستی رمز حساب را بررسی می‌کند.
-    """
     if request.method != "POST":
         return False, None
     include_secrets = request.POST.get("include_secrets") == "1"
@@ -115,6 +112,21 @@ def _verify_include_secrets(request):
         return False, "Password is incorrect."
     return True, None
 
+# ========================= EXPORT HELPERS ========================= #
+def _log_user_export(request, qs, fmt):
+    ip = request.META.get("REMOTE_ADDR", "")
+    ua = (request.META.get("HTTP_USER_AGENT", "") or "")[:300]
+    for a in qs:
+        SecretViewLog.objects.create(
+            viewer=request.user,
+            target_user=request.user,
+            account=a,
+            action=SecretViewAction.USER_EXPORT,
+            success=True,
+            ip=ip,
+            user_agent=ua,
+            note=f"user_export_{fmt}_with_secrets"
+        )
 
 # ========================= Exports ========================= #
 @login_required
@@ -124,22 +136,17 @@ def account_export_csv(request):
     include_secrets, err = _verify_include_secrets(request)
     if err:
         return HttpResponseBadRequest(err)
-
-    # Log each if secrets included
     if include_secrets:
-        ip = request.META.get("REMOTE_ADDR", "")
-        ua = (request.META.get("HTTP_USER_AGENT", "") or "")[:300]
-        for a in qs:
-            SecretViewLog.objects.create(user=request.user, account=a,
-                note=f"csv_export_with_secrets; ip={ip}; ua={ua}")
+        _log_user_export(request, qs, "csv")
 
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="accounts.csv"'
     response.write('\ufeff')
-
     writer = csv.writer(response)
-    writer.writerow(['Label','Category','Tags','Username','Address','Updated (local)'] +
-                    (['Secret'] if include_secrets else []))
+    headers = ['Label','Category','Tags','Username','Address','Updated (local)']
+    if include_secrets:
+        headers.append('Secret')
+    writer.writerow(headers)
 
     tz = timezone.get_current_timezone()
     for a in qs:
@@ -151,7 +158,6 @@ def account_export_csv(request):
         writer.writerow(row)
     return response
 
-
 @login_required
 @require_http_methods(["GET", "POST"])
 def account_export_excel(request):
@@ -159,19 +165,15 @@ def account_export_excel(request):
     include_secrets, err = _verify_include_secrets(request)
     if err:
         return HttpResponseBadRequest(err)
-
     if include_secrets:
-        ip = request.META.get("REMOTE_ADDR", "")
-        ua = (request.META.get("HTTP_USER_AGENT", "") or "")[:300]
-        for a in qs:
-            SecretViewLog.objects.create(user=request.user, account=a,
-                note=f"excel_export_with_secrets; ip={ip}; ua={ua}")
+        _log_user_export(request, qs, "excel")
 
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Accounts"
-
-    headers = ['Label','Category','Tags','Username','Address','Updated (local)'] + (['Secret'] if include_secrets else [])
+    headers = ['Label','Category','Tags','Username','Address','Updated (local)']
+    if include_secrets:
+        headers.append('Secret')
     ws.append(headers)
 
     tz = timezone.get_current_timezone()
@@ -183,14 +185,16 @@ def account_export_excel(request):
             row.append(a.secret or "")
         ws.append(row)
 
-    for col_idx, _ in enumerate(headers, start=1):
-        ws.column_dimensions[get_column_letter(col_idx)].width = 24
+    for i in range(1, len(headers)+1):
+        ws.column_dimensions[get_column_letter(i)].width = 24
 
     out = BytesIO(); wb.save(out); out.seek(0)
-    response = HttpResponse(out.read(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-    response['Content-Disposition'] = 'attachment; filename="accounts.xlsx"'
-    return response
-
+    resp = HttpResponse(
+        out.read(),
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+    resp['Content-Disposition'] = 'attachment; filename="accounts.xlsx"'
+    return resp
 
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -199,26 +203,20 @@ def account_export_pdf(request):
     include_secrets, err = _verify_include_secrets(request)
     if err:
         return HttpResponseBadRequest(err)
-
     if include_secrets:
-        ip = request.META.get("REMOTE_ADDR", "")
-        ua = (request.META.get("HTTP_USER_AGENT", "") or "")[:300]
-        for a in qs:
-            SecretViewLog.objects.create(user=request.user, account=a,
-                note=f"pdf_export_with_secrets; ip={ip}; ua={ua}")
+        _log_user_export(request, qs, "pdf")
 
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=landscape(A4),
                             leftMargin=24, rightMargin=24,
                             topMargin=24, bottomMargin=24)
-
     styles = getSampleStyleSheet()
     elems = [Paragraph("Nahanak — Accounts Export", styles['Title']), Spacer(1, 8)]
-
-    headers = ['Label','Category','Tags','Username','Address','Updated (local)'] + (['Secret'] if include_secrets else [])
+    headers = ['Label','Category','Tags','Username','Address','Updated (local)']
+    if include_secrets:
+        headers.append('Secret')
     data = [headers]
     tz = timezone.get_current_timezone()
-
     for a in qs:
         tags = ', '.join(t.name for t in a.tags.all())
         updated = timezone.localtime(a.updated_at, tz).strftime("%Y-%m-%d %H:%M")
@@ -242,14 +240,12 @@ def account_export_pdf(request):
     ]))
     elems.append(table)
     doc.build(elems)
-
     pdf = buffer.getvalue(); buffer.close()
-    response = HttpResponse(pdf, content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="accounts.pdf"'
-    return response
+    resp = HttpResponse(pdf, content_type='application/pdf')
+    resp['Content-Disposition'] = 'attachment; filename="accounts.pdf"'
+    return resp
 
-
-# ========================= Account List ========================= #
+# ========================= List / CRUD ========================= #
 @login_required
 def account_list(request):
     q   = (request.GET.get("q") or "").strip()
@@ -260,7 +256,6 @@ def account_list(request):
         return sorted({p.strip() for p in v.split(",") if p.strip()}) if v else []
 
     selected_tags = parse_csv(tags_csv)
-
     qs = StoredAccount.objects.filter(owner=request.user).prefetch_related("tags")
     if q:
         qs = qs.filter(
@@ -274,7 +269,6 @@ def account_list(request):
     if selected_tags:
         qs = qs.filter(tags__name__in=selected_tags, tags__owner=request.user).distinct()
 
-    # دسته‌ها و تگ‌ها
     codes = StoredAccount.objects.filter(owner=request.user).values_list("category", flat=True).distinct()
     choice_map = dict(AccountCategory.choices)
     categories = [(code, choice_map.get(code, code)) for code in codes if code]
@@ -291,8 +285,6 @@ def account_list(request):
         "selected_tags": ",".join(selected_tags),
     })
 
-
-# ========================= Create / Edit / Delete ========================= #
 @login_required
 def account_create(request):
     if request.method == "POST":
@@ -300,6 +292,7 @@ def account_create(request):
         if form.is_valid():
             obj = form.save(commit=False)
             obj.owner = request.user
+            obj._actor = request.user
             obj.save()
             form.instance = obj
             form.save_m2m()
@@ -309,19 +302,15 @@ def account_create(request):
         form = StoredAccountForm(owner=request.user)
     return render(request, "accounts/form.html", {"form": form, "title": "Add Account"})
 
-
 @login_required
 def account_edit(request, pk):
     obj = get_object_or_404(StoredAccount, pk=pk, owner=request.user)
     if request.method == "POST":
-        old_secret = obj.secret
         form = StoredAccountForm(request.POST, instance=obj, owner=request.user)
         if form.is_valid():
             updated = form.save(commit=False)
-            if not form.cleaned_data.get("secret"):
-                updated.secret = old_secret
+            updated._actor = request.user
             updated.save()
-            form.instance = updated
             form.save_m2m()
             messages.success(request, "Account updated.")
             return redirect("account_list")
@@ -329,38 +318,15 @@ def account_edit(request, pk):
         form = StoredAccountForm(instance=obj, owner=request.user)
     return render(request, "accounts/form.html", {"form": form, "title": "Edit Account"})
 
-
 @login_required
 def account_delete(request, pk):
     obj = get_object_or_404(StoredAccount, pk=pk, owner=request.user)
     if request.method == "POST":
+        obj._actor = request.user
         obj.delete()
         messages.success(request, "Account deleted.")
         return redirect("account_list")
     return render(request, "accounts/confirm_delete.html", {"obj": obj})
-
-
-# ========================= View with confirm password ========================= #
-@login_required
-@ratelimit(key='ip', rate='10/m', block=True)
-@require_http_methods(["GET", "POST"])
-def account_view(request, pk):
-    obj = get_object_or_404(StoredAccount, pk=pk, owner=request.user)
-    from .forms import ConfirmPasswordForm
-
-    if request.method == "POST":
-        form = ConfirmPasswordForm(request.POST)
-        if form.is_valid():
-            pwd = form.cleaned_data["password"]
-            if request.user.check_password(pwd):
-                SecretViewLog.objects.create(user=request.user, account=obj, note="user re-auth confirmed")
-                return render(request, "accounts/view.html", {"obj": obj, "revealed": True})
-            else:
-                messages.error(request, "Password is incorrect.")
-    else:
-        form = ConfirmPasswordForm()
-    return render(request, "accounts/view.html", {"obj": obj, "revealed": False, "confirm_form": form})
-
 
 # ========================= Reveal Secret API (Modal) ========================= #
 @login_required
@@ -380,10 +346,69 @@ def account_secret_api(request, pk):
         return JsonResponse({"ok": False, "error": "Password is incorrect"}, status=403)
 
     ip = request.META.get("REMOTE_ADDR", "")
-    ua = request.META.get("HTTP_USER_AGENT", "")
+    ua = (request.META.get("HTTP_USER_AGENT", "") or "")[:500]
     SecretViewLog.objects.create(
-        user=request.user,
+        viewer=request.user,
+        target_user=obj.owner,
         account=obj,
-        note=f"modal reveal; ip={ip}; ua={ua[:160]}"
+        action=SecretViewAction.USER_REVEAL_MODAL,
+        success=True,
+        ip=ip,
+        user_agent=ua,
+        note="modal reveal"
     )
     return JsonResponse({"ok": True, "secret": obj.secret})
+
+# ========================= Admin Reveal (for superusers / allowed users) ========================= #
+@login_required
+@permission_required('accounts.can_view_all_secrets', raise_exception=True)
+@require_http_methods(["GET", "POST"])
+def admin_user_secrets(request, user_id):
+    if not getattr(settings, "NAHANAK_ALLOW_ADMIN_SECRET_VIEW", True):
+        return HttpResponse(status=404)
+
+    User = get_user_model()
+    target = get_object_or_404(User, pk=user_id)
+    qs = StoredAccount.objects.filter(owner=target).prefetch_related("tags").order_by("-updated_at")
+    revealed = False
+    error = None
+
+    if request.method == "POST":
+        pw = (request.POST.get("admin_password") or "").strip()
+        if not pw:
+            error = "Password required."
+        elif not request.user.check_password(pw):
+            error = "Password is incorrect."
+            SecretViewLog.objects.create(
+                viewer=request.user,
+                target_user=target,
+                account=None,
+                action=SecretViewAction.ADMIN_REVEAL,
+                success=False,
+                ip=request.META.get("REMOTE_ADDR", ""),
+                user_agent=(request.META.get("HTTP_USER_AGENT","") or "")[:500],
+                note="wrong admin password"
+            )
+        else:
+            revealed = True
+            ip = request.META.get("REMOTE_ADDR", "")
+            ua = (request.META.get("HTTP_USER_AGENT","") or "")[:500]
+            for a in qs:
+                SecretViewLog.objects.create(
+                    viewer=request.user,
+                    target_user=target,
+                    account=a,
+                    action=SecretViewAction.ADMIN_REVEAL,
+                    success=True,
+                    ip=ip,
+                    user_agent=ua,
+                    note=f"admin_id={request.user.id}; username={request.user.username}"
+                )
+
+    return render(request, "accounts/admin_user_secrets.html", {
+        "target": target,
+        "accounts": qs,
+        "revealed": revealed,
+        "error": error
+    })
+ 

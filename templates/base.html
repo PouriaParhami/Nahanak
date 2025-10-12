@@ -21,6 +21,27 @@
       display: inline-block;
     }
 
+        /* فاصله و چیدمان کنترل‌های پایین DataTables داخل کارت */
+    .card .dataTables_wrapper > .row:last-child {
+      margin: 0;                            /* گاترهای بوت‌استرپ حذف نشوند */
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .5rem 1rem 1rem;             /* ← فاصله از لبه‌ها */
+    }
+
+    .card .dataTables_wrapper .dataTables_info {
+      padding: 0;                           /* چون parent پدینگ دارد */
+      color: #6c757d;                       /* متن خاکستری ملایم */
+    }
+
+    .card .dataTables_wrapper .dataTables_paginate {
+      padding: 0;                           /* چون parent پدینگ دارد */
+    }
+
+    .card .dataTables_wrapper .dataTables_paginate .pagination {
+      margin: 0;                            /* فاصله اضافی حذف شود */
+    }
 
     .avatar {
       width: 36px; height: 36px; object-fit: cover; border-radius: 50%;
@@ -56,10 +77,15 @@
         <li class="nav-item"><a class="nav-link" href="{% url 'about' %}">About</a></li>
       </ul>
 
-      <ul class="navbar-nav ms-auto">
+      <ul class="navbar-nav ms-auto align-items-center">
         {% if user.is_authenticated %}
-          <li class="nav-item me-2"><a class="nav-link" href="{% url 'account_list' %}">My Accounts</a></li>
-          <li class="nav-item dropdown">
+          <li class="nav-item me-3 d-flex align-items-center">
+            <a class="nav-link fw-semibold py-1" href="{% url 'account_list' %}"
+              style="display:flex; align-items:center; height:40px;">
+              MY ACCOUNTS
+            </a>
+          </li>
+          <li class="nav-item dropdown d-flex align-items-center">
             <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               {% if user.avatar %}
                 <img src="{{ user.avatar.url }}" alt="avatar" class="avatar">
@@ -83,6 +109,7 @@
           <li class="nav-item ms-2"><a class="btn btn-outline-light" href="{% url 'register' %}">Sign up</a></li>
         {% endif %}
       </ul>
+
     </div>
   </div>
 </nav>
