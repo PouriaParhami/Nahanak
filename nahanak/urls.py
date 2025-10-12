@@ -24,7 +24,7 @@ urlpatterns = [
     path("accounts/create/", acc_views.account_create, name="account_create"),
     path("accounts/<int:pk>/edit/", acc_views.account_edit, name="account_edit"),
     path("accounts/<int:pk>/delete/", acc_views.account_delete, name="account_delete"),
-    path("accounts/<int:pk>/view/", acc_views.account_view, name="account_view"),
+    # path("accounts/<int:pk>/view/", acc_views.account_view, name="account_view"),
     path("accounts/<int:pk>/secret/", acc_views.account_secret_api, name="account_secret_api"),
 
     # --- Exports (server-side) ---
