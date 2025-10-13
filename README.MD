@@ -1,79 +1,123 @@
 # Nahanak
 
-A Django-based web application for user account management, profile handling, and media uploads. This project is structured for easy development and deployment using Docker.
+**Nahanak** is a secure Django-based password and account manager for teams and organizations.  
+It supports user registration, personal assistants, admin-level secret access with permission control,  
+and encrypted storage of passwords using Fernet encryption.  
+The project is production-ready with Docker and PostgreSQL.
 
-## Features
-- User registration, login, and profile management
-- Avatar upload and media storage
-- Admin interface for managing users
-- Custom template tags
-- Environment-specific settings (dev, prod)
-- Static and media file handling
+---
 
-## Project Structure
-```
-accounts/         # Django app for user accounts
-media/            # Uploaded user avatars
-nahanak/          # Django project settings and configuration
-static/           # Static assets (CSS, JS, images)
-templates/        # HTML templates
-manage.py         # Django management script
-requirements.txt  # Python dependencies
-docker-compose.yml# Docker configuration
-db.sqlite3        # SQLite database
-```
+## 🔐 Key Features
 
-## Getting Started
+- 🔸 **User Account Management** — Registration, login, profile & avatar upload  
+- 🔸 **Secure Password Vault** — Each user can store encrypted credentials for accounts  
+- 🔸 **Export System** — CSV / Excel / PDF export **requires password re-authentication**  
+- 🔸 **Role-based Secret Access**
+  - Superusers can view all stored passwords
+  - Fine-grained permission: `accounts.can_view_all_secrets`
+  - Fully auditable via `SecretViewLog`
+- 🔸 **Audit Logging**
+  - Logs every secret reveal/export (user & admin)
+  - Logs account creation, updates, and password changes
+- 🔸 **Admin Panel Integration** — Full Django admin for logs and accounts  
+- 🔸 **Customizable via `.env`** — Environment-specific secrets and toggles  
+- 🔸 **Dockerized Deployment** — With PostgreSQL + Nginx reverse proxy
+
+---
+
+## 🏗 Project Structure
+
+accounts/ # Core app: models, forms, views, signals, permissions
+nahanak/ # Django project: settings, URLs, WSGI/ASGI
+templates/ # HTML templates (Bootstrap 5)
+static/ # CSS, JS, and illustrations
+media/ # User-uploaded avatars
+deploy/ # Nginx config and Docker setup files
+requirements.txt # Python dependencies
+docker-compose.yml # Docker orchestration
+manage.py # Django management CLI
+
+yaml
+Copy code
+
+---
+
+## ⚙️ Installation (Local Dev)
 
 ### Prerequisites
-- Python 3.10+
-- Docker (optional, for containerized deployment)
+- Python **3.12+**
+- PostgreSQL (local or Docker)
+- `pip`, `venv`
 
-### Installation
-1. Clone the repository:
-   ```sh
-   git clone https://github.com/yourusername/nahanak.git
-   cd nahanak
-   ```
-2. Install dependencies:
-   ```sh
-   pip install -r requirements.txt
-   ```
-3. Run migrations:
-   ```sh
-   python manage.py migrate
-   ```
-4. Create a superuser:
-   ```sh
-   python manage.py createsuperuser
-   ```
-5. Start the development server:
-   ```sh
-   python manage.py runserver
-   ```
+### Steps
+```bash
+git clone https://github.com/<your-username>/nahanak.git
+cd nahanak
+python -m venv .venv
+source .venv/bin/activate  # (on Windows: .venv\Scripts\activate)
+pip install -r requirements.txt
 
-### Using Docker
-1. Build and start containers:
-   ```sh
-   docker-compose up --build
-   ```
+# Configure your .env file
+cp .env.example .env
+# edit DB credentials, SECRET_KEY, FERNET_SECRET_KEY
 
-## Usage
-- Access the app at `http://localhost:8000/`
-- Admin interface at `http://localhost:8000/admin/`
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+Access at → http://127.0.0.1:8000/
 
-## Folder Details
-- `accounts/`: Models, views, forms, migrations for user management
-- `media/`: User-uploaded files (avatars)
-- `nahanak/`: Project settings, URLs, WSGI/ASGI
-- `static/`: Static files for frontend
-- `templates/`: HTML templates for all pages
+🐳 Docker Deployment (Production)
+Ensure Docker & docker-compose are installed.
 
-## Contributing
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+Copy your .env file (see .env.example for variables).
 
-## License
-This project is licensed under the MIT License.
+Build and launch the stack:
 
-## Contact
-For questions or support, open an issue or contact the maintainer at p.parhami@gmail.com.
+bash
+Copy code
+docker compose up -d --build
+Create an admin account:
+
+bash
+Copy code
+docker compose exec web python manage.py createsuperuser
+The site will be available on port 80 via Nginx.
+
+⚙️ Important .env Variables
+Key	Description
+DJANGO_SECRET_KEY	Django core secret
+FERNET_SECRET_KEY	Encryption key for stored passwords
+POSTGRES_DB, USER, PASSWORD, HOST, PORT	DB settings
+NAHANAK_ALLOW_ADMIN_SECRET_VIEW	Enable/disable admin viewing user passwords
+DJANGO_SETTINGS_MODULE	Set to nahanak.settings or nahanak.settings.prod
+
+🧩 Admin Capabilities
+Manage users, stored accounts, and tags
+
+View logs in SecretViewLog and AccountAuditLog
+
+Grant can_view_all_secrets permission selectively
+
+Export data securely with authentication
+
+🧠 Security Highlights
+Fernet AES encryption for all secrets
+
+Double-authentication for any export or reveal
+
+Full IP + user agent tracking in logs
+
+Configurable toggle to disable admin password visibility
+
+📦 Update / Maintenance
+bash
+Copy code
+git pull
+docker compose build web
+docker compose up -d
+🪪 License
+MIT License © 2025 — Maintained by Pouria Parhami
+
+🧩 Contact / Support
+For feature requests or bug reports, open an issue on GitHub
+or contact the maintainer directly at p.parhami@gmail.com.
