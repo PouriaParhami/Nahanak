@@ -27,15 +27,15 @@ The project is production-ready with Docker and PostgreSQL.
 
 ## 🏗 Project Structure
 
-accounts/ # Core app: models, forms, views, signals, permissions
-nahanak/ # Django project: settings, URLs, WSGI/ASGI
-templates/ # HTML templates (Bootstrap 5)
-static/ # CSS, JS, and illustrations
-media/ # User-uploaded avatars
-deploy/ # Nginx config and Docker setup files
-requirements.txt # Python dependencies
-docker-compose.yml # Docker orchestration
-manage.py # Django management CLI
+# Core app: models, forms, views, signals, permissions (accounts)
+# Django project: settings, URLs, WSGI/ASGI (nahanak)
+# HTML templates (Bootstrap 5) (templates)
+# CSS, JS, and illustrations (static)
+# User-uploaded avatars (media)
+# Nginx config and Docker setup files (deploy)
+# Python dependencies (requirements.txt)
+# Docker orchestration (docker-compose.yml)
+# Django management CLI (manage.py)
 ---
 
 ## ⚙️ Installation (Local Dev)
