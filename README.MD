@@ -36,10 +36,6 @@ deploy/ # Nginx config and Docker setup files
 requirements.txt # Python dependencies
 docker-compose.yml # Docker orchestration
 manage.py # Django management CLI
-
-yaml
-Copy code
-
 ---
 
 ## ⚙️ Installation (Local Dev)
